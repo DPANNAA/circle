@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>挑战画出完美正方形</title>
+<style>
+*{box-sizing:border-box;}
+body{margin:0;padding:16px;background:#f5f5f5;font-family:-apple-system,sans-serif;text-align:center;}
+h1{font-size:28px;margin:10px 0;}
+#canvas{width:100%;max-width:500px;height:60vh;background:#fff;border:3px solid #000;display:block;margin:auto;touch-action:none;}
+#result{margin-top:20px;font-size:20px;line-height:1.8;min-height:120px;}
+</style>
+</head>
+<body>
+<h1>挑战画出完美正方形</h1>
+<p>用手指（或鼠标）拖出你认为最完美的正方形</p>
+<canvas id="canvas"></canvas>
+<div id="result">点击画布开始挑战 😎</div>
+
+<script>
+const canvas=document.getElementById('canvas');
+const ctx=canvas.getContext('2d');
+
+function resizeCanvas(){
+ const rect=canvas.getBoundingClientRect();
+ canvas.width=rect.width;
+ canvas.height=rect.height;
+}
+resizeCanvas();
+window.addEventListener('resize',resizeCanvas);
+
+let drawing=false,startX=0,startY=0;
+
+function getPos(e){
+ const rect=canvas.getBoundingClientRect();
+ if(e.touches){
+   return {x:e.touches[0].clientX-rect.left,y:e.touches[0].clientY-rect.top};
+ }
+ return {x:e.clientX-rect.left,y:e.clientY-rect.top};
+}
+
+function startDraw(e){
+ e.preventDefault();
+ const p=getPos(e);
+ startX=p.x; startY=p.y;
+ drawing=true;
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+}
+
+function moveDraw(e){
+ if(!drawing) return;
+ e.preventDefault();
+ const p=getPos(e);
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ ctx.lineWidth=3;
+ ctx.strokeRect(startX,startY,p.x-startX,p.y-startY);
+}
+
+function endDraw(e){
+ if(!drawing) return;
+ drawing=false;
+
+ let x,y;
+ const rect=canvas.getBoundingClientRect();
+
+ if(e.changedTouches){
+   x=e.changedTouches[0].clientX-rect.left;
+   y=e.changedTouches[0].clientY-rect.top;
+ }else{
+   x=e.clientX-rect.left;
+   y=e.clientY-rect.top;
+ }
+
+ const width=Math.abs(x-startX);
+ const height=Math.abs(y-startY);
+ const error=Math.abs(width-height)/Math.max(width,height)*100;
+
+ let stars="",text="";
+ if(error<=1){stars="⭐⭐⭐⭐⭐";text="卧槽，你是不是偷偷带尺子了？";}
+ else if(error<=3){stars="⭐⭐⭐⭐";text="已经非常接近完美正方形了。";}
+ else if(error<=6){stars="⭐⭐⭐";text="它觉得自己是正方形。";}
+ else if(error<=10){stars="⭐⭐";text="你对正方形有自己的理解。";}
+ else{stars="⭐";text="这是正方形？";}
+
+ document.getElementById('result').innerHTML=
+ `宽：${Math.round(width)}px<br>
+ 高：${Math.round(height)}px<br>
+ 误差：${error.toFixed(2)}%<br><br>
+ ${stars}<br>
+ ${text}<br><br>
+ <small>直接再次在画布上拖动即可重试</small>`;
+}
+
+canvas.addEventListener('mousedown',startDraw);
+canvas.addEventListener('mousemove',moveDraw);
+window.addEventListener('mouseup',endDraw);
+
+canvas.addEventListener('touchstart',startDraw,{passive:false});
+canvas.addEventListener('touchmove',moveDraw,{passive:false});
+canvas.addEventListener('touchend',endDraw,{passive:false});
+</script>
+</body>
+</html>
